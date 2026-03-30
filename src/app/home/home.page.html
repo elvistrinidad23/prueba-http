@@ -1,0 +1,280 @@
+<!-- ============================================================
+     home.page.html – Módulo 08: Peticiones HTTP en Ionic v7
+     ============================================================
+     Estructura:
+       - ion-header   → barra de título
+       - ion-content  → contenido principal
+           · Tabs de navegación (GET / POST / PUT / PATCH / DELETE)
+           · Formulario/vista según la pestaña activa
+           · Panel de respuesta JSON
+     ============================================================ -->
+
+<ion-header [translucent]="true">
+  <ion-toolbar color="primary">
+    <ion-title>
+      <ion-icon name="globe-outline" style="margin-right:8px"></ion-icon>
+      Módulo 08 – Peticiones HTTP
+    </ion-title>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content [fullscreen]="true">
+
+  <!-- ── Tabs de métodos HTTP ───────────────────────────────────────────── -->
+  <div class="method-tabs">
+    <button class="tab-btn get"   [class.active]="activeTab==='get'"   (click)="cambiarTab('get')">GET</button>
+    <button class="tab-btn post"  [class.active]="activeTab==='post'"  (click)="cambiarTab('post')">POST</button>
+    <button class="tab-btn put"   [class.active]="activeTab==='put'"   (click)="cambiarTab('put')">PUT</button>
+    <button class="tab-btn patch" [class.active]="activeTab==='patch'" (click)="cambiarTab('patch')">PATCH</button>
+    <button class="tab-btn del"   [class.active]="activeTab==='del'"   (click)="cambiarTab('del')">DELETE</button>
+  </div>
+
+  <!-- ── Mensaje de estado ─────────────────────────────────────────────── -->
+  <ion-chip *ngIf="mensajeEstado" [color]="colorEstado" class="status-chip">
+    <ion-label>{{ mensajeEstado }}</ion-label>
+  </ion-chip>
+
+  <!-- ══════════════════════════════════════════════════════════════════════
+       TAB GET – Listar Usuarios
+       ══════════════════════════════════════════════════════════════════════ -->
+  <div *ngIf="activeTab === 'get'">
+
+    <div class="method-header get-bg">
+      <h2>🔍 GET – Consultar Usuarios</h2>
+      <p>Obtiene una lista de usuarios aleatorios desde <strong>randomuser.me</strong>.
+         El método GET solo recupera datos, no modifica nada en el servidor.</p>
+    </div>
+
+    <!-- Controles -->
+    <div class="controls-card">
+      <p class="label-text">Cantidad de usuarios:</p>
+      <ion-range
+        [(ngModel)]="cantidadUsuarios"
+        min="5" max="50" step="5"
+        snaps="true" color="success"
+        pin="true">
+      </ion-range>
+      <p class="range-value">{{ cantidadUsuarios }} usuarios</p>
+
+      <ion-button expand="block" color="success" (click)="cargarUsuarios()" [disabled]="cargando">
+        <ion-icon name="cloud-download-outline" slot="start"></ion-icon>
+        {{ cargando ? 'Cargando...' : 'Cargar Usuarios' }}
+      </ion-button>
+    </div>
+
+    <!-- Spinner de carga -->
+    <div class="loading-container" *ngIf="cargando">
+      <ion-spinner name="crescent" color="success"></ion-spinner>
+      <p>Realizando petición GET...</p>
+    </div>
+
+    <!-- Lista de usuarios (ng-for como en el video) -->
+    <ion-list *ngIf="usuarios.length > 0">
+
+      <!-- EXPLICACIÓN: *ngFor recorre el arreglo "usuarios" y por cada
+           elemento crea un ion-item. Así funciona el video 02-03. -->
+      <ion-item *ngFor="let usuario of usuarios" lines="full">
+
+        <!-- Avatar con la imagen del usuario (picture.medium del JSON) -->
+        <ion-avatar slot="start">
+          <img [src]="usuario.picture.medium" [alt]="nombreCompleto(usuario)" />
+        </ion-avatar>
+
+        <ion-label>
+          <!-- Nombre: usuario.name.first + usuario.name.last -->
+          <h2>{{ usuario.name.first }} {{ usuario.name.last }}</h2>
+          <!-- Email: usuario.email -->
+          <p>{{ usuario.email }}</p>
+          <!-- Género: usuario.gender -->
+          <p class="chip-row">
+            <ion-badge [color]="usuario.gender === 'male' ? 'primary' : 'tertiary'">
+              {{ usuario.gender }}
+            </ion-badge>
+            <span class="loc-text">📍 {{ usuario.location.city }}, {{ usuario.location.country }}</span>
+          </p>
+        </ion-label>
+
+      </ion-item>
+    </ion-list>
+
+    <div class="empty-state" *ngIf="usuarios.length === 0 && !cargando">
+      <ion-icon name="people-outline"></ion-icon>
+      <p>Pulsa "Cargar Usuarios" para realizar la petición GET</p>
+    </div>
+
+  </div>
+
+  <!-- ══════════════════════════════════════════════════════════════════════
+       TAB POST – Crear Usuario
+       ══════════════════════════════════════════════════════════════════════ -->
+  <div *ngIf="activeTab === 'post'">
+
+    <div class="method-header post-bg">
+      <h2>➕ POST – Crear Usuario</h2>
+      <p>Envía un nuevo recurso al servidor en el <strong>body</strong> de la petición.
+         El servidor responde con el recurso creado y un código <strong>201 Created</strong>.</p>
+    </div>
+
+    <div class="form-card">
+      <ion-item>
+        <ion-label position="floating">Nombre completo *</ion-label>
+        <ion-input [(ngModel)]="nuevoUsuario.name" placeholder="Ej: Juan Pérez"></ion-input>
+      </ion-item>
+      <ion-item>
+        <ion-label position="floating">Email *</ion-label>
+        <ion-input [(ngModel)]="nuevoUsuario.email" type="email" placeholder="juan@ejemplo.com"></ion-input>
+      </ion-item>
+      <ion-item>
+        <ion-label position="floating">Teléfono</ion-label>
+        <ion-input [(ngModel)]="nuevoUsuario.phone" placeholder="809-000-0000"></ion-input>
+      </ion-item>
+      <ion-item>
+        <ion-label position="floating">Sitio Web</ion-label>
+        <ion-input [(ngModel)]="nuevoUsuario.website" placeholder="www.ejemplo.com"></ion-input>
+      </ion-item>
+
+      <div class="code-note">
+        <strong>Body enviado (JSON):</strong>
+        <pre>{{ nuevoUsuario | json }}</pre>
+      </div>
+
+      <ion-button expand="block" color="primary" (click)="crearUsuario()" [disabled]="cargando">
+        <ion-icon name="add-circle-outline" slot="start"></ion-icon>
+        {{ cargando ? 'Enviando...' : 'Enviar POST' }}
+      </ion-button>
+    </div>
+
+  </div>
+
+  <!-- ══════════════════════════════════════════════════════════════════════
+       TAB PUT – Actualizar Usuario Completo
+       ══════════════════════════════════════════════════════════════════════ -->
+  <div *ngIf="activeTab === 'put'">
+
+    <div class="method-header put-bg">
+      <h2>🔄 PUT – Actualizar Usuario Completo</h2>
+      <p>Reemplaza <strong>todos los campos</strong> del recurso. Se debe enviar el objeto completo.
+         Es <strong>idempotente</strong>: el mismo resultado sin importar cuántas veces se llame.</p>
+    </div>
+
+    <div class="form-card">
+      <ion-item>
+        <ion-label position="floating">ID del usuario</ion-label>
+        <ion-input [(ngModel)]="usuarioPut.id" type="number" min="1" max="10"></ion-input>
+      </ion-item>
+      <ion-item>
+        <ion-label position="floating">Nombre completo *</ion-label>
+        <ion-input [(ngModel)]="usuarioPut.name" placeholder="Nombre actualizado"></ion-input>
+      </ion-item>
+      <ion-item>
+        <ion-label position="floating">Email *</ion-label>
+        <ion-input [(ngModel)]="usuarioPut.email" type="email"></ion-input>
+      </ion-item>
+      <ion-item>
+        <ion-label position="floating">Teléfono</ion-label>
+        <ion-input [(ngModel)]="usuarioPut.phone"></ion-input>
+      </ion-item>
+      <ion-item>
+        <ion-label position="floating">Sitio Web</ion-label>
+        <ion-input [(ngModel)]="usuarioPut.website"></ion-input>
+      </ion-item>
+      <ion-item>
+        <ion-label position="floating">Empresa</ion-label>
+        <ion-input [(ngModel)]="usuarioPut.company"></ion-input>
+      </ion-item>
+
+      <div class="code-note">
+        <strong>URL:</strong> PUT /users/{{ usuarioPut.id }}<br>
+        <strong>Reemplaza</strong> todos los campos del recurso.
+      </div>
+
+      <ion-button expand="block" color="warning" (click)="actualizarUsuario()" [disabled]="cargando">
+        <ion-icon name="refresh-circle-outline" slot="start"></ion-icon>
+        {{ cargando ? 'Enviando...' : 'Enviar PUT' }}
+      </ion-button>
+    </div>
+
+  </div>
+
+  <!-- ══════════════════════════════════════════════════════════════════════
+       TAB PATCH – Actualización Parcial
+       ══════════════════════════════════════════════════════════════════════ -->
+  <div *ngIf="activeTab === 'patch'">
+
+    <div class="method-header patch-bg">
+      <h2>✏️ PATCH – Actualización Parcial</h2>
+      <p>Modifica <strong>solo los campos indicados</strong>. Más eficiente que PUT cuando
+         solo necesitas cambiar un dato específico del recurso.</p>
+    </div>
+
+    <div class="form-card">
+      <ion-item>
+        <ion-label position="floating">ID del usuario</ion-label>
+        <ion-input [(ngModel)]="usuarioPatch.id" type="number" min="1" max="10"></ion-input>
+      </ion-item>
+      <ion-item>
+        <ion-label position="floating">Nuevo Email *</ion-label>
+        <ion-input [(ngModel)]="usuarioPatch.email" type="email" placeholder="nuevoemail@ejemplo.com"></ion-input>
+      </ion-item>
+
+      <div class="code-note">
+        <strong>Diferencia con PUT:</strong><br>
+        Solo envías el campo que cambia:<br>
+        <pre>{{ {email: usuarioPatch.email} | json }}</pre>
+      </div>
+
+      <ion-button expand="block" color="tertiary" (click)="actualizarParcial()" [disabled]="cargando">
+        <ion-icon name="create-outline" slot="start"></ion-icon>
+        {{ cargando ? 'Enviando...' : 'Enviar PATCH' }}
+      </ion-button>
+    </div>
+
+  </div>
+
+  <!-- ══════════════════════════════════════════════════════════════════════
+       TAB DELETE – Eliminar Usuario
+       ══════════════════════════════════════════════════════════════════════ -->
+  <div *ngIf="activeTab === 'del'">
+
+    <div class="method-header del-bg">
+      <h2>🗑️ DELETE – Eliminar Usuario</h2>
+      <p>Elimina el recurso del servidor. El ID va en la <strong>URL</strong>, no en el body.
+         Retorna <strong>200 OK</strong> o <strong>204 No Content</strong>.</p>
+    </div>
+
+    <div class="form-card">
+      <p class="label-text">ID del usuario a eliminar (1–10):</p>
+      <ion-range
+        [(ngModel)]="idEliminar"
+        min="1" max="10" step="1"
+        snaps="true" color="danger"
+        pin="true">
+      </ion-range>
+      <p class="range-value">ID: {{ idEliminar }}</p>
+
+      <div class="code-note danger-note">
+        <strong>URL:</strong> DELETE /users/{{ idEliminar }}<br>
+        <strong>Sin body.</strong> El ID identifica el recurso en la URL.<br>
+        Es <strong>idempotente</strong>: eliminar algo ya eliminado no causa error adicional.
+      </div>
+
+      <ion-button expand="block" color="danger" (click)="eliminarUsuario()" [disabled]="cargando">
+        <ion-icon name="trash-outline" slot="start"></ion-icon>
+        {{ cargando ? 'Eliminando...' : 'Enviar DELETE' }}
+      </ion-button>
+    </div>
+
+  </div>
+
+  <!-- ── Panel de Respuesta JSON ────────────────────────────────────────── -->
+  <div class="response-panel" *ngIf="respuesta">
+    <div class="response-header">
+      <ion-icon name="code-slash-outline"></ion-icon>
+      <span>Respuesta del Servidor (JSON)</span>
+    </div>
+    <pre class="response-body">{{ respuestaJson }}</pre>
+  </div>
+
+  <div style="height: 40px"></div>
+
+</ion-content>
